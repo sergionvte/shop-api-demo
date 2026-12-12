@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import importlib
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import Depends, FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,6 +16,7 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.api import health
 from app.api.versions import VERSIONS, APIVersion
+from app.core import keep_alive
 from app.core.config import settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import setup_logging
@@ -43,7 +45,12 @@ async def lifespan(app: FastAPI):
         engine.url.get_backend_name(),
         settings.RATE_LIMIT_STORAGE_URI.split(":", 1)[0] if settings.RATE_LIMIT_ENABLED else "off",
     )
+    keep_alive_task = keep_alive.start()
     yield
+    if keep_alive_task is not None:
+        keep_alive_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await keep_alive_task
     await engine.dispose()
 
 

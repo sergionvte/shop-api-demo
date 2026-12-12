@@ -177,6 +177,12 @@ class Settings(BaseSettings):
     # necesita SECRET_KEY (docker compose no se la pasa; SEC-38).
     PROCESS_ROLE: Literal["api", "worker"] = "api"
 
+    # --- Keep-alive (Render free duerme el servicio tras 15 min sin tráfico) ----
+    # Ping periódico a <url>/health/live. Vacía = $RENDER_EXTERNAL_URL (la define Render);
+    # sin ninguna de las dos, desactivado. KEEP_ALIVE_INTERVAL=0 lo desactiva siempre.
+    KEEP_ALIVE_URL: str = ""
+    KEEP_ALIVE_INTERVAL: int = Field(default=600, ge=0, le=840)  # s; < 15 min
+
     # --- Flujos de cuenta (verificación de email y recuperación) --------------
     # off = sin verificación (como hasta ahora) | optional = se envía el correo y
     # `email_verified` informa | required = sin verificar no se puede iniciar sesión.
